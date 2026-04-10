@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Car Shooting Game</title>
+  </head>
+
+  <style>
+    body {
+      background: #222;
+      color: white;
+      text-align: center;
+    }
+  </style>
+
+  <body>
+    <h1>🏁 Car Shooting Game</h1>
+    <p>🎮 Use Arrow Keys to Move & Space to Shoot</p>
+    <p id="Score">Score 🎖️</p>
+    <p id="Health">Health ❤️</p>
+
+    <canvas id="can"></canvas>
+
+    <script>
+      const canvasSize = 450;
+      const canvas = document.getElementById("can");
+      canvas.height = canvasSize;
+      canvas.width = canvasSize;
+      canvas.style.border = "2px solid green";
+
+      const ctx = canvas.getContext("2d");
+
+      // Score & Health
+      let Score = document.getElementById("Score");
+      let Health = document.getElementById("Health");
+
+      let score = 0;
+      let health = 5;
+
+      // Images
+      const upImg = new Image();
+      upImg.src = "./y5.png";
+
+      const downImg = new Image();
+      downImg.src = "./download.png";
+
+      const leftImg = new Image();
+      leftImg.src = "./y1.png";
+
+      const rightImg = new Image();
+      rightImg.src = "./y2.png";
+
+      // Player
+      const playerCar = {
+        size: 50,
+        position: { x: 200, y: 200, dir: "Up" },
+        speed: 10,
+        bulletSize: 5,
+        bulletSpeed: 6,
+      };
+
+      // Player Bullets
+      const bullets = [];
+
+      // Enemy Bullet
+      const enemyBullets = [];
+
+      // Enemies
+      const Directions = ["up", "down", "left", "right"];
+      const EnemyImg = ["./blue.png", "./image copy.png", "./image.png"];
+
+      const enemies = [];
+
+      const createEnemy = () => ({
+        size: 40,
+        img: EnemyImg[Math.floor(Math.random() * EnemyImg.length)],
+        position: {
+          x: Math.random() * canvasSize,
+          y: Math.random() * canvasSize,
+          dir: Directions[Math.floor(Math.random() * Directions.length)],
+        },
+        speed: 2,
+      });
+
+      // create enemies
+      enemies.push(createEnemy(), createEnemy(), createEnemy());
+
+      // Draw Player
+      const drawPlayer = () => {
+        let img;
+
+        if (playerCar.position.dir === "Up") {
+          img = upImg;
+          playerCar.size = 100;
+        }
+        if (playerCar.position.dir === "Down") {
+          img = downImg;
+          playerCar.size = 60;
+        }
+        if (playerCar.position.dir === "Left") {
+          img = leftImg;
+          playerCar.size = 80;
+        }
+        if (playerCar.position.dir === "Right") {
+          img = rightImg;
+          playerCar.size = 70;
+        }
+
+        ctx.drawImage(
+          img,
+          playerCar.position.x,
+          playerCar.position.y,
+          playerCar.size,
+          playerCar.size,
+        );
+      };
+
+      // Draw Enemies
+      const drawEnemies = () => {
+        enemies.forEach((e) => {
+          const img = new Image();
+          img.src = e.img;
+
+          ctx.drawImage(img, e.position.x, e.position.y, e.size, e.size);
+        });
+      };
+
+      // Move Enemies
+      const moveEnemies = () => {
+        enemies.forEach((e) => {
+          if (e.position.dir === "up") e.position.y -= e.speed;
+          if (e.position.dir === "down") e.position.y += e.speed;
+          if (e.position.dir === "left") e.position.x -= e.speed;
+          if (e.position.dir === "right") e.position.x += e.speed;
+
+          // wrap
+          if (e.position.y < 0) e.position.y = canvasSize;
+          if (e.position.y > canvasSize) e.position.y = 0;
+          if (e.position.x < 0) e.position.x = canvasSize;
+          if (e.position.x > canvasSize) e.position.x = 0;
+        });
+      };
+
+      // Controls
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "ArrowUp") {
+          playerCar.position.y -= playerCar.speed;
+          playerCar.position.dir = "Up";
+        }
+
+        if (e.code === "ArrowDown") {
+          playerCar.position.y += playerCar.speed;
+          playerCar.position.dir = "Down";
+        }
+
+        if (e.code === "ArrowLeft") {
+          playerCar.position.x -= playerCar.speed;
+          playerCar.position.dir = "Left";
+        }
+
+        if (e.code === "ArrowRight") {
+          playerCar.position.x += playerCar.speed;
+          playerCar.position.dir = "Right";
+        }
+
+        // Shoot
+        if (e.code === "Space") {
+          bullets.push({
+            x: playerCar.position.x + playerCar.size / 2,
+            y: playerCar.position.y,
+            size: playerCar.bulletSize,
+            speed: playerCar.bulletSpeed,
+          });
+        }
+      });
+
+      // Draw Player Bullets
+      const drawBullets = () => {
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          let b = bullets[i];
+
+          b.y -= b.speed;
+
+          ctx.fillStyle = "yellow";
+          ctx.fillRect(b.x, b.y, b.size, b.size);
+
+          // collision with enemies
+          enemies.forEach((enemy, index) => {
+            if (
+              b.x < enemy.position.x + enemy.size &&
+              b.x + b.size > enemy.position.x &&
+              b.y < enemy.position.y + enemy.size &&
+              b.y + b.size > enemy.position.y
+            ) {
+              score++;
+              bullets.splice(i, 1);
+              enemies[index] = createEnemy();
+            }
+          });
+
+          if (b.y < 0) {
+            bullets.splice(i, 1);
+          }
+        }
+      };
+
+      // Enemy Shooting
+      const enemyShoot = () => {
+        if (Math.random() < 0.02) {
+          enemies.forEach((e) => {
+            enemyBullets.push({
+              x: e.position.x + e.size / 2,
+              y: e.position.y + e.size,
+              size: 5,
+              speed: 4,
+            });
+          });
+        }
+      };
+
+      // Draw Enemy Bullets
+      const drawEnemyBullets = () => {
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+          let b = enemyBullets[i];
+
+          b.y += b.speed;
+
+          ctx.fillStyle = "red";
+          ctx.fillRect(b.x, b.y, b.size, b.size);
+
+          // collision with player
+          if (
+            b.x < playerCar.position.x + playerCar.size &&
+            b.x + b.size > playerCar.position.x &&
+            b.y < playerCar.position.y + playerCar.size &&
+            b.y + b.size > playerCar.position.y
+          ) {
+            health--;
+            enemyBullets.splice(i, 1);
+          }
+
+          if (b.y > canvasSize) {
+            enemyBullets.splice(i, 1);
+          }
+        }
+      };
+
+      // Game Loop
+      const gameLoop = () => {
+        ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+        drawPlayer();
+        moveEnemies();
+        drawEnemies();
+        drawBullets();
+
+        enemyShoot();
+        drawEnemyBullets();
+
+        // Player wrap
+        if (playerCar.position.y + playerCar.size < 0) {
+          playerCar.position.y = canvasSize;
+        }
+        if (playerCar.position.y > canvasSize) {
+          playerCar.position.y = 0;
+        }
+        if (playerCar.position.x + playerCar.size < 0) {
+          playerCar.position.x = canvasSize;
+        }
+        if (playerCar.position.x > canvasSize) {
+          playerCar.position.x = 0;
+        }
+
+        Score.innerText = "Score: " + score + " 🎖️";
+        Health.innerText = "Health: " + health + " ❤️";
+
+        // Game Over
+        if (health <= 0) {
+          alert("💀 Game Over!");
+          location.reload();
+        }
+
+        requestAnimationFrame(gameLoop);
+      };
+
+      // Start
+      upImg.onload = () => {
+        gameLoop();
+      };
+    </script>
+  </body>
+</html>
